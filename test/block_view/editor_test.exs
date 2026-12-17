@@ -52,6 +52,20 @@ defmodule BlockView.EditorTest do
     Editor.handle(editor, "block_view:" <> name, Map.put(params, "editor_id", editor.id))
   end
 
+  test "dismissal only clears a current, valid selection", %{editing: editing} do
+    active = event(editing, "insert", %{"type" => "text"})
+    params = %{"id" => active.selected_id}
+    assert event(active, "deselect", %{"id" => "old"}) == active
+
+    invalid = %{active | errors: %{"content" => "Required"}}
+    assert event(invalid, "deselect", params) == invalid
+
+    cleared = event(active, "deselect", params)
+    assert %{selected_id: nil, selected_ids: [], anchor_id: nil, mode: :edit} = cleared
+    assert cleared.document == active.document
+    assert event(cleared, "undo").document == editing.document
+  end
+
   test "a new block is immediately editable and duplicates become the active selection", %{
     registry: registry
   } do

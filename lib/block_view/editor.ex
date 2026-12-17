@@ -74,6 +74,17 @@ defmodule BlockView.Editor do
   end
 
   @spec handle(t(), term(), term()) :: t()
+  def handle(editor, "block_view:deselect", %{"editor_id" => id, "id" => block_id}) do
+    case editor do
+      %__MODULE__{id: ^id, selected_id: ^block_id, panel: nil, errors: errors}
+      when is_binary(block_id) and map_size(errors) == 0 ->
+        editor |> Selection.single(nil) |> History.break_group()
+
+      _ ->
+        editor
+    end
+  end
+
   def handle(%__MODULE__{id: id} = editor, "block_view:" <> event, %{"editor_id" => id} = params) do
     next = dispatch(%{editor | errors: %{}}, event, params)
     next = if event != "update" and next.errors == %{}, do: History.break_group(next), else: next

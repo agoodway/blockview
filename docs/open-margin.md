@@ -39,7 +39,7 @@ const hooks = {
 }
 ```
 
-The default toolbar includes history, clipboard and range shortcuts. Remove any separate `BlockView.HistoryControls.render` when using it. Shift-click a grip to extend a selection. Shift F10 opens actions and Alt Shift ↑ or ↓ moves a block. The menu's Copy and Cut use the current editor's clipboard. Keyboard clipboard events can also transfer validated blocks between editors. Escape dismisses a menu or cancels a settings draft. Settings apply in one history step.
+The default toolbar includes history, clipboard and range shortcuts. Remove any separate `BlockView.HistoryControls.render` when using it. Shift-click a grip to extend a selection. Shift F10 opens actions and Alt Shift ↑ or ↓ moves a block. The menu's Copy and Cut use the current editor's clipboard. Keyboard clipboard events can also transfer validated blocks between editors. Click blank space outside a block or press Escape to finish editing it. Escape returns focus to the block grip. When a panel is open, Escape dismisses a menu or cancels a settings draft. Settings apply in one history step.
 
 The host chooses the publication header, storage and fonts. Override `--bv-font` and `--bv-prose` on an ancestor, or set the palette and dimensions on the editor itself after importing the CSS. The default reading measure is 760px. Wide images can extend another 80px on each side. The gutter contracts with the editor container and switches to touch controls at 600px. Set `theme="dark"` on both editor and reader to use the dark palette.
 

@@ -224,11 +224,22 @@ function mount(hook) {
     }
   }
 
+  let backgroundPress
+  function onBackground(el) {
+    if (el === root || el.matches(".bv-list") && el.closest("[data-block-view]") === root) return true
+    return !el.closest(`[data-block-view], dialog, [popover], .bv-path, ${interactive}, ${writingTools}`)
+  }
+
   async function outside(event) {
     cancelClick = false
+    backgroundPress = null
     if (document.querySelector(".bv-confirm[open]")) return
     const panel = root.querySelector(".bv-overlay[open]")
-    if (!panel || event.target.closest(writingTools)) return
+    if (!panel) {
+      if (event.button === 0 && onBackground(event.target)) backgroundPress = selected(root)
+      return
+    }
+    if (event.target.closest(writingTools)) return
     if (panel.contains(event.target)) {
       if (panel !== event.target) return
       const r = panel.getBoundingClientRect()
@@ -306,8 +317,10 @@ function mount(hook) {
       if ((event.ctrlKey || event.metaKey) && key.toLowerCase() === "d") perform("duplicate", target)
       else if (shiftKey && key === "F10") menuFor(target, grip(target))
       else if (altKey && shiftKey && ["ArrowUp", "ArrowDown"].includes(key)) perform(key === "ArrowUp" ? "up" : "down", target)
-      else if (key === "Escape" && selected(root) === target) grip(target).focus()
-      else return
+      else if (key === "Escape" && selected(root) === target) {
+        grip(target).focus()
+        send("deselect", target)
+      } else return
       event.preventDefault()
     }
   }
@@ -388,6 +401,11 @@ function mount(hook) {
       event.preventDefault()
       event.stopPropagation()
       return
+    }
+    const active = backgroundPress
+    backgroundPress = null
+    if (active && event.detail && onBackground(event.target) && window.getSelection().isCollapsed && selected(root) === active) {
+      send("deselect", active)
     }
     const add = event.target.closest('[phx-click="block_view:menu"]')
     if (add?.getAttribute("phx-value-editor_id") === root.id) trigger = add

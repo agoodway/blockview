@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+export BLOCK_VIEW_PATH="$scratch/package"
+mkdir "$BLOCK_VIEW_PATH" "$scratch/demo"
+
+mkdir "$scratch/source"
+git ls-files -z -- lib priv/static .formatter.exs mix.exs mix.lock README.md LICENSE CHANGELOG.md docs |
+  tar -cf - --null -T - | tar -xf - -C "$scratch/source"
+(cd "$scratch/source" && mix hex.build --output "$scratch/block_view.tar")
+tar -xOf "$scratch/block_view.tar" contents.tar.gz | tar -xz -C "$BLOCK_VIEW_PATH"
+diff -r "$scratch/source/lib" "$BLOCK_VIEW_PATH/lib"
+diff -r "$scratch/source/priv/static" "$BLOCK_VIEW_PATH/priv/static"
+for file in lib/block_view.ex priv/static/block_view.{mjs,css} mix.exs README.md LICENSE CHANGELOG.md; do
+  if [[ ! -s "$BLOCK_VIEW_PATH/$file" ]]; then
+    echo "Missing in Hex archive: $file" >&2
+    exit 1
+  fi
+done
+for directory in vendor test deps _build bench; do
+  if [[ -e "$BLOCK_VIEW_PATH/$directory" ]]; then
+    echo "Unexpected in Hex archive: $directory" >&2
+    exit 1
+  fi
+done
+
+mkdir "$scratch/minimal"
+cp scripts/consumer/{mix,check}.exs "$scratch/minimal/"
+cp -R scripts/consumer/test "$scratch/minimal/"
+cp mix.lock "$scratch/minimal/"
+(
+  cd "$scratch/minimal"
+  mix deps.get --check-locked
+  mix run --no-start check.exs
+  cp mix.exs "$scratch/original-mix.exs"
+  cp check.exs "$scratch/original-check.exs"
+  mix block_view.gen.block PricingCard
+  cmp mix.exs "$scratch/original-mix.exs"
+  cmp check.exs "$scratch/original-check.exs"
+  mix format --check-formatted lib/minimal_web/blocks/pricing_card.ex test/minimal_web/blocks/pricing_card_test.exs
+  mix test --warnings-as-errors test/minimal_web/blocks/pricing_card_test.exs
+)
+
+(
+  cd vendor/demo
+  git ls-files -z | tar -cf - --null -T -
+) | tar -xf - -C "$scratch/demo"
+
+export EXAMPLE_COMMERCE_PATH="$scratch/example_commerce"
+mkdir "$EXAMPLE_COMMERCE_PATH"
+(
+  cd "$scratch/demo/vendor/example_commerce"
+  env -u BLOCK_VIEW_PATH mix hex.build --output "$scratch/commerce.tar"
+  tar -xOf "$scratch/commerce.tar" contents.tar.gz | tar -xz -C "$EXAMPLE_COMMERCE_PATH"
+  diff -r lib "$EXAMPLE_COMMERCE_PATH/lib"
+  diff -r priv/static "$EXAMPLE_COMMERCE_PATH/priv/static"
+  mix deps.get --check-locked
+  mix format --check-formatted
+  mix test --warnings-as-errors
+)
+mv "$scratch/demo/vendor/example_commerce" "$scratch/commerce-source"
+cd "$scratch/demo"
+npm ci --prefix assets
+mix deps.get --check-locked
+mix run --no-start -e '
+  unless Mix.Project.deps_paths()[:example_commerce] == System.fetch_env!("EXAMPLE_COMMERCE_PATH"),
+    do: raise("demo did not resolve the unpacked example collection")
+  unless Mix.Project.deps_paths()[:block_view] == System.fetch_env!("BLOCK_VIEW_PATH"),
+    do: raise("demo did not resolve the unpacked package")
+'
+mix assets.setup
+mix assets.build
+MIX_ENV=test mix compile --warnings-as-errors
+mix test --warnings-as-errors
+cd assets
+BLOCK_VIEW_SQLITE=1 npx --no-install playwright test --output="$root/vendor/demo/assets/test-results/archive"

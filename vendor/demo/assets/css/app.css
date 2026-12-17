@@ -1,0 +1,165 @@
+@import "./appearance.css";
+
+:root {
+  --ink: #1b2625;
+  --accent: #006b59;
+  --rule: #dfe5e2;
+  color: var(--ink);
+  background: #f5f7f6;
+  font: 100%/1.6 system-ui, sans-serif;
+}
+
+body { margin: 0; }
+
+.workspace {
+  --bv-font: Inter, system-ui, sans-serif;
+  --bv-prose: Lora, Georgia, serif;
+  width: min(55rem, 94%);
+  margin: clamp(1rem, 5vw, 4rem) auto;
+}
+
+.masthead, .masthead nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.masthead {
+  margin: 0 .25rem 1rem;
+  font: .875rem/1.5 var(--bv-font);
+}
+
+.masthead h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.3;
+  letter-spacing: -.04em;
+}
+
+.masthead [role=status]:empty { position: absolute; }
+.masthead [role=status] { color: var(--accent); }
+.masthead a, .workspace footer a { color: var(--accent); text-underline-offset: .25em; }
+.masthead a:hover { text-decoration-thickness: 2px; }
+.masthead :focus-visible, .workspace footer a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.masthead #preview-open {
+  min-height: 2.75rem;
+  padding: .5rem .75rem;
+  border: none;
+  border-radius: .375rem;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+}
+.masthead #preview-open:hover { background: white; }
+.masthead #save { min-height: 2.75rem; }
+
+#save, #ping {
+  background: var(--accent);
+  border: none;
+  color: white;
+  padding: .6rem 1.3rem;
+  font: inherit;
+  font-weight: 600;
+  border-radius: .45rem;
+  cursor: pointer;
+}
+
+#save:hover, #ping:hover { background: #153e34; }
+#save:disabled { opacity: .5; cursor: default; }
+
+.sheet {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 48vh;
+  padding: clamp(1rem, 4vw, 3rem);
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: .6rem;
+  overflow-wrap: anywhere;
+}
+
+.workspace footer {
+  margin-top: 1rem;
+  color: #58625c;
+  font-size: .85rem;
+  text-align: center;
+}
+
+.pair { max-width: 94%; width: 90rem; }
+.columns {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+}
+
+.callout {
+  padding: 1rem 1.25rem;
+  border-inline-start: .24rem solid #316399;
+  background: #eef5fc;
+}
+
+.callout[data-tone=warning] {
+  border-color: #b86713;
+  background: #fff5df;
+}
+[data-bv-theme=dark] .callout { background: #1b3446; border-color: #8bc9f7; }
+[data-bv-theme=dark] .callout[data-tone=warning] { background: #47331c; border-color: #efbd6d; }
+
+.callout-tone { font-weight: 700; font-size: .85rem; letter-spacing: .04em; }
+.callout p { margin: .25rem 0 0; white-space: pre-wrap; }
+.callout label { display: block; }
+.callout textarea { width: 100%; box-sizing: border-box; font: inherit; }
+
+.byline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin: 0;
+  font-size: .9rem;
+}
+.byline span {
+  padding: .35rem .8rem;
+  border-radius: 2rem;
+  background: var(--bv-tint, #eaf3ed);
+  color: var(--bv-green, #21594b);
+  font-weight: 700;
+}
+
+.editor-workspace {font: 14px/1.5 var(--bv-font)}
+.workspace .sheet:has([data-bv]) {padding: clamp(12px, 2vw, 28px)}
+.editor-workspace .sheet {display: flex; flex-direction: column}
+.editor-workspace .sheet > [data-block-view] {flex: 1}
+.editor-workspace:not(.pair) { width: min(68rem, 96%); }
+.workspace .sheet:has(> [data-block-view] > :is(.bv-toolbar, .bv-entry)) {
+  padding: 0;
+  border-radius: 1rem;
+}
+.workspace .sheet > [data-block-view]:has(> :is(.bv-toolbar, .bv-entry)) {
+  border-radius: 1rem;
+  padding-bottom: 2rem;
+}
+.workspace .sheet:has(.bv-toolbar, .bv-entry) > p { padding-inline: 1rem; }
+
+/* The mode button sits above the two 34px block controls. Keep the
+   writing edge and the formatting strip on the same grid line. */
+@container bv (min-width: 641px) {
+  .workspace .sheet > [data-bv][data-editing=true] > .bv-toolbar {
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    padding-inline-start: 12px;
+    column-gap: 4px;
+  }
+  .workspace .sheet > [data-bv][data-editing=true] > .bv-toolbar .tools-mode { justify-self: center; }
+  .workspace .sheet > [data-bv][data-editing=true] > .bv-toolbar .tools-strip { justify-content: start; }
+  .workspace .sheet > [data-bv][data-editing=true] > .bv-toolbar ~ .bv-list {
+    --bv-measure: calc(100cqi - 168px);
+    --bv-bleed: 0px;
+  }
+}

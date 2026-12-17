@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  },
+  "dependencies": {
+    "sortablejs": "^1.15.7"
+  }
+}

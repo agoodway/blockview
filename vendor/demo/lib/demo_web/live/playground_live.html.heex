@@ -1,0 +1,202 @@
+<main id="playground" phx-hook="Playground" data-page={@live_action}>
+  <header class="pg-top">
+    <button
+      type="button"
+      id="pg-nav"
+      class="pg-icon"
+      aria-label="Navigation"
+      aria-expanded="false"
+      aria-controls="pg-sidebar"
+    >
+      <.icon name="menu" />
+    </button>
+    <a class="pg-brand" href={~p"/editor"}><span><.icon name="layers" /></span>BlockView</a>
+    <span class="pg-title">Playground</span>
+
+    <div :if={@live_action == :sandbox} class="pg-tools">
+      <button
+        type="button"
+        class="pg-icon"
+        popovertarget="pg-history"
+        aria-label="Sandbox actions"
+        title="Sandbox actions"
+      >
+        <.icon name="more" />
+      </button>
+      <div id="pg-history" popover>
+        <button type="button" class="pg-button" phx-click="reset">Reset sample</button>
+        <p>Changes stay in the sandbox until you reload.</p>
+      </div>
+      <.devices />
+    </div>
+    <button
+      id="pg-theme"
+      class="pg-icon"
+      type="button"
+      aria-pressed="false"
+      aria-label="Dark theme"
+      title="Dark theme"
+    ><.icon name="moon" /></button>
+    <button
+      :if={@live_action != :performance or @lab != nil}
+      type="button"
+      id="pg-json"
+      class="pg-button pg-outline"
+      aria-label="JSON"
+      aria-controls="pg-inspector"
+      aria-expanded="false"
+      title="Document JSON"
+    >
+      <.icon name="code" /><span>JSON</span>
+    </button>
+  </header>
+  <div class="pg-layout">
+    <aside id="pg-sidebar">
+      <nav aria-label="Playground">
+        <h2 class="pg-kicker">Workspace</h2>
+        <.link
+          :for={{action, {title, path}} <- @pages}
+          patch={path}
+          aria-current={if action == @live_action, do: "page"}
+        ><.icon name={if action == :examples, do: "code", else: action} />{title}</.link>
+      </nav>
+      <nav aria-label="Custom blocks">
+        <h2 class="pg-kicker">Custom blocks</h2>
+        <.link
+          :for={{type, module} <- @examples}
+          patch={~p"/playground/examples?type=#{type}"}
+          aria-current={if @live_action == :examples and @type == type, do: "true"}
+        >
+          <.icon name="layers" />{module.metadata().label}
+        </.link>
+      </nav>
+      <details>
+        <summary class="pg-kicker">Demo routes</summary>
+        <a href={~p"/journal"}>Journal</a>
+        <a href={~p"/editor"}>Save &amp; preview</a>
+        <a href={~p"/two-editors"}>Two editors</a>
+        <a href={~p"/writing"}>Rich writing</a>
+        <a href={~p"/writing-blocks"}>Writing and marketing</a>
+        <a href={~p"/appearance"}>Custom controls</a>
+        <a href={~p"/playground/themes"}>Publishing themes</a>
+        <a href={~p"/layouts"}>Layouts</a>
+        <a href={~p"/interactive"}>Visitor interactions</a>
+        <a href={~p"/uploads"}>Uploads</a>
+        <a href={~p"/persistence"}>SQLite documents</a>
+        <a href={~p"/smoke"}>Smoke test</a>
+      </details>
+    </aside>
+
+    <%= case @live_action do %>
+      <% :sandbox -> %>
+        <div class="pg-canvas">
+          <div class="pg-article" data-bv-shell data-bv-local-image="/images/kalsoy.png">
+            <div class="journal-kicker">Field notes / N° 08</div>
+            <BlockView.editor
+              editor={@sandbox}
+              sortable={true}
+              on_toggle_theme={JS.dispatch("click", to: "#pg-theme")}
+            />
+          </div>
+        </div>
+        <.inspector document={@sandbox.document} />
+      <% action when action in [:gallery, :examples] -> %>
+        <section class="pg-workspace" data-detail={to_string(@detail)}>
+          <div class="pg-intro">
+            <h1>
+              {if @detail, do: @registry[@type].metadata().label, else: @page_title}<span :if={
+                action == :examples
+              }> · source</span>
+            </h1>
+            <div :if={@detail} class="pg-buttons">
+              <.link patch={~p"/playground/gallery"}>Gallery</.link>
+              <.link
+                :if={@source && action == :gallery}
+                patch={~p"/playground/examples?type=#{@type}"}
+              >Source</.link>
+            </div>
+            <span :if={!@detail}>{length(@entries)} blocks</span>
+          </div>
+          <div :if={action == :gallery} class="pg-catalog">
+            <form id="pg-filter" phx-change="filter" phx-submit="filter" role="search">
+              <.icon name="search" />
+              <input
+                type="search"
+                name="filter"
+                value={@filter}
+                aria-label="Filter block types"
+                placeholder="Search blocks…"
+                autocomplete="off"
+              />
+            </form>
+            <nav class="pg-picker" aria-label="Blocks">
+              <.link
+                :for={entry <- @matches}
+                patch={~p"/playground/gallery?type=#{entry.type}"}
+                aria-current={if entry.type == @type, do: "true"}
+              >
+                <img :if={entry.thumbnail} src={entry.thumbnail} alt="" width="28" height="28" />
+                <Controls.icon :if={!entry.thumbnail} name={entry.icon} />
+                <span>{entry.label}<small aria-hidden="true">{entry.description}</small></span>
+                <kbd :if={entry.shortcut} aria-hidden="true">{entry.shortcut}</kbd>
+              </.link>
+              <span :if={@matches == []} role="status">No blocks found. Try another name.</span>
+            </nav>
+          </div>
+          <div class="pg-buttons pg-specimen">
+            <button
+              :for={mode <- ~w(edit display)}
+              type="button"
+              class="pg-button"
+              aria-pressed={to_string(@specimen_mode == mode)}
+              phx-click="specimen_mode"
+              phx-value-mode={mode}
+            >{String.capitalize(mode)}</button>
+            <.devices />
+            <button type="button" class="pg-button" phx-click="reset_specimen">Reset specimen</button>
+            <button
+              type="button"
+              class="pg-button pg-primary"
+              phx-click="try"
+              disabled={@specimen.errors != %{}}
+            >Try in sandbox</button>
+          </div>
+          <div class={["pg-split", action == :gallery && "pg-gallery"]}>
+            <section class="pg-card">
+              <div class="pg-bar">
+                <h2>{if @detail, do: "Preview", else: @registry[@type].metadata().label}</h2>
+                <code>{@type}</code>
+              </div>
+              <div class="pg-preview">
+                <BlockView.render id="result" document={@specimen.document} registry={@registry} />
+                <p :if={@type in ~w(section container columns column grid)} class="pg-layout-hint">
+                  This layout is empty. Choose “Try in sandbox” to add blocks inside it.
+                </p>
+              </div>
+              <div hidden={@specimen_mode == "display"} inert={@specimen_mode == "display"}>
+                <.fields editor={@specimen} />
+              </div>
+            </section>
+            <details :if={@source} class="pg-card pg-source" open>
+              <summary class="pg-kicker">HEEx / {@type}.ex</summary>
+              <pre tabindex="0"><code>{@source}</code></pre>
+            </details>
+            <div :if={!@source} class="pg-card pg-inspect-hint">
+              <h2 class="pg-kicker">Block attributes</h2>
+              <pre tabindex="0">{Jason.encode!(List.last(BlockView.Document.entries(@specimen.document)).block["attrs"], pretty: true)}</pre>
+            </div>
+          </div>
+        </section>
+        <.inspector document={@specimen.document} />
+      <% :performance -> %>
+        <section class="pg-workspace">
+          <div class="pg-intro">
+            <h1>{@page_title}</h1>
+          </div>
+          <.lab sizes={@sizes} metrics={@metrics} editor={@lab} />
+        </section>
+        <.inspector :if={@lab} document={@lab.document} />
+    <% end %>
+  </div>
+  <DemoWeb.Responses.receipt message={assigns[:receipt]} />
+</main>

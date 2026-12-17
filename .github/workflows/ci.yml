@@ -1,0 +1,68 @@
+name: Verify BlockView
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ERL_FLAGS: "+S 4:4"
+      BLOCK_VIEW_TEST_PORT: "4211"
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [library, demo, browser, archive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '28'
+          elixir-version: '1.20'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.hex/packages
+            ~/.npm
+          key: ${{ runner.os }}-${{ matrix.suite }}-${{ hashFiles('mix.lock', 'vendor/demo/mix.lock', 'vendor/demo/assets/package-lock.json') }}
+      - if: matrix.suite == 'library'
+        run: |
+          mix deps.get --check-locked
+          mix format --check-formatted
+          MIX_ENV=test mix compile --warnings-as-errors
+          mix test --warnings-as-errors
+          mix docs --warnings-as-errors
+          node --test test/js/*.test.mjs
+          MIX_ENV=test mix run --no-start scripts/measure.exs
+      - if: matrix.suite != 'library'
+        working-directory: vendor/demo/assets
+        run: npm ci
+      - if: matrix.suite == 'browser' || matrix.suite == 'archive'
+        working-directory: vendor/demo/assets
+        run: npx playwright install --with-deps chromium
+      - if: matrix.suite == 'browser' || matrix.suite == 'demo'
+        working-directory: vendor/demo
+        run: |
+          mix deps.get --check-locked
+          mix assets.setup
+          mix assets.build
+      - if: matrix.suite == 'demo'
+        working-directory: vendor/demo
+        run: |
+          mix format --check-formatted
+          MIX_ENV=test mix compile --warnings-as-errors
+          mix test --warnings-as-errors
+      - if: matrix.suite == 'browser'
+        working-directory: vendor/demo/assets
+        run: BLOCK_VIEW_SQLITE=1 npx playwright test
+      - if: matrix.suite == 'archive'
+        run: scripts/check-package
+      - if: failure() && (matrix.suite == 'browser' || matrix.suite == 'archive')
+        uses: actions/upload-artifact@v4
+        with:
+          name: traces-${{ matrix.suite }}
+          path: vendor/demo/assets/test-results/

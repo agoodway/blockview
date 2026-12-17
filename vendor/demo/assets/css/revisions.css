@@ -1,0 +1,70 @@
+#revision-panel {
+  margin-block: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--rule);
+  border-radius: .6rem;
+  background: white;
+  overflow-wrap: anywhere;
+  font: .9rem/1.5 var(--bv-font);
+}
+
+#revision-panel .revision-row, #revision-panel .revision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .6rem;
+}
+
+#revision-panel .revision-row { justify-content: space-between; }
+#revision-panel > .revision-row .revision-actions { margin-inline-start: auto; }
+#revision-panel a { color: var(--accent); text-underline-offset: .2em; }
+#revision-panel .revision-hint, #revision-panel .revision-meta { color: #58625c; }
+#revision-panel [aria-live]:not(:empty) { margin-block: 1rem; color: var(--accent); }
+#revision-panel #history-title { margin: 1.5rem 0 .5rem; font: bold 1.4rem var(--bv-prose); }
+#revision-panel #revision-history > ol { margin: 0; padding: 0; list-style: none; }
+#revision-panel li.revision-row { border-top: 1px solid var(--rule); padding-block: 1rem; }
+
+#revision-panel .revision-badge {
+  display: inline-block;
+  margin-inline-start: .35rem;
+  padding: .15rem .55rem;
+  border-radius: 1rem;
+  background: #eaf3ed;
+  color: var(--accent);
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+#revision-panel :is(.revision-actions, .revision-row, #revision-history) > button {
+  border-radius: .45rem;
+  border: 1px solid var(--rule);
+  padding: .6rem .85rem;
+  color: var(--accent);
+  background: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+#revision-panel .revision-actions > #publish { background: var(--accent); color: white; }
+#revision-panel #revision-history button[phx-click] {
+  min-height: 44px;
+  padding: .5rem 0;
+  border: 0;
+  font-size: .875rem;
+  text-underline-offset: .3em;
+}
+#revision-panel #revision-history .revision-actions { gap: 0 1rem; }
+#revision-panel #revision-history button[phx-click]:is(:enabled:hover, [aria-expanded=true]) { text-decoration: underline; }
+#revision-panel button[phx-click]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#revision-panel button[phx-click]:enabled:hover { border-color: var(--accent); }
+#revision-panel button[phx-click]:disabled { opacity: .55; cursor: default; }
+#revision-panel .revision-preview { flex-basis: 100%; min-width: 0; }
+#revision-panel .revision-preview > [data-block-view] {
+  min-width: 0;
+  margin: .5rem 0;
+  padding-block: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: .45rem;
+  overflow: auto;
+}
+#revision-panel .revision-preview fieldset:disabled { border: 0; padding: 0; margin: 0; min-width: 0; }

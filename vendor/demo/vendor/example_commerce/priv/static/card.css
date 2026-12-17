@@ -1,0 +1,89 @@
+.commerce-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1rem;
+  color: var(--bv-ink, inherit);
+  font: 1rem/1.5 var(--bv-font, system-ui);
+  overflow-wrap: anywhere;
+  text-align: left;
+  justify-content: left;
+}
+.commerce-card[data-align=center] { text-align: center; justify-content: center; }
+.commerce-card[data-align=right] { text-align: right; justify-content: right; }
+.commerce-card h3 {
+  margin: 0;
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: -.02em;
+}
+.commerce-card p {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  min-width: 0;
+  gap: .5rem;
+  color: var(--bv-muted, inherit);
+  font-size: .875rem;
+}
+.commerce-card [data-price] {
+  color: var(--bv-ink, inherit);
+  color: light-dark(
+    oklch(from var(--card-accent) min(l, .53) c h),
+    oklch(from var(--card-accent) max(l, .78) c h)
+  );
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.025em;
+}
+.commerce-card [data-copy-price] {
+  flex: none;
+  width: 34px;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.commerce-card [data-copy-price] svg { display: block; margin: auto; }
+.commerce-card [data-copy-price]:enabled:hover {
+  color: var(--bv-ink, inherit);
+  background: var(--bv-soft, transparent);
+}
+.commerce-card [data-copy-price]:focus-visible {
+  outline: 2px solid var(--bv-green, currentColor);
+  outline-offset: 2px;
+}
+.commerce-card [role=status] {
+  flex-basis: 100%;
+  font-size: .875rem;
+  color: var(--bv-muted, inherit);
+}
+@media (any-pointer: coarse) {
+  .commerce-card [data-copy-price] { width: 44px; min-height: 44px; }
+}
+
+.commerce-color {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .625rem;
+  margin-top: .4rem;
+  font-size: .875rem;
+}
+.bv-field .commerce-color input[type=color] {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  cursor: pointer;
+}
+form:has(> .bv-fields .commerce-color) {
+  container: commerce-fields / inline-size;
+}
+@container commerce-fields (min-width: 28rem) {
+  [data-bv-theme] .bv-fields:has(.commerce-color) {
+    grid-template-columns: minmax(0, 1fr) 6rem 8rem;
+  }
+}

@@ -1,0 +1,10 @@
+/deps/
+/_build/
+/cover/
+/doc/
+/*.tar
+erl_crash.dump
+.elixir_ls/
+.env
+/docs/superpowers/
+/bench/results/

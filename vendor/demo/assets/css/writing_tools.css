@@ -1,0 +1,53 @@
+.draft-workspace {
+  width: min(68rem, 96%);
+  margin-block-start: clamp(1.5rem, 4vw, 3rem);
+}
+.draft-workspace .sheet:has(.bv-toolbar, .bv-entry) {
+  padding: 0;
+  border-radius: 1rem;
+}
+.draft-workspace #main {
+  border-radius: 1rem 1rem 0 0;
+  min-height: 47vh;
+  padding-bottom: 2rem;
+  box-sizing: border-box;
+}
+.draft-workspace #main > .bv-list { margin-block-start: 2.25rem; }
+.draft-workspace #main:has(.bv-empty) > .bv-list { margin: 0 auto; }
+.draft-workspace .draft-actions, .draft-workspace #sheet-main > :is(details,label,[role=alert]) {
+  padding: .8rem 1.1rem;
+  font: .85rem/1.5 var(--bv-font);
+}
+.draft-workspace #sheet-main > [role=alert] { color: #963817; background: #fff5ec; border-radius: 1rem; }
+.draft-actions { display: flex; flex-wrap: wrap; gap: .5rem; border-top: 1px solid var(--rule); }
+.draft-workspace #sheet-main > details { padding-top: 0; color: var(--accent); }
+.draft-workspace summary { cursor: pointer; width: fit-content; }
+.draft-workspace #sheet-main > label { display: block; }
+.draft-workspace :is(#export, #import textarea) { display: block; box-sizing: border-box; width: 100%; }
+.draft-actions button, .draft-workspace :is(#import, [role=alert]) button {
+  font: inherit;
+  color: var(--accent);
+  background: transparent;
+  padding: .45rem .75rem;
+  border: 1px solid var(--rule);
+  border-radius: .45rem;
+  cursor: pointer;
+}
+.draft-actions button:not(#save):hover { background: #f2f5f3; }
+
+@media (max-width: 640px) {
+  .draft-workspace:has(.bv-touch-strip) { padding-block-end: calc(54px + env(safe-area-inset-bottom)); }
+}
+
+:root:has(.draft-workspace #main[data-bv-theme=dark]) {
+  color-scheme: dark;
+  background: #101615;
+  color: #edf4f0;
+  --accent: #91dfc2;
+  --rule: #394745;
+
+  & :is(.sheet, #revision-panel, #revision-panel button[phx-click]) { background: #171e1d; }
+  & #revision-panel :is(.revision-meta,.revision-hint) { color: #afbfbb; }
+  & #revision-panel .revision-badge, & .draft-actions button:not(#save):hover { background: #254239; }
+  & #save, & #revision-panel .revision-actions > #publish { color: #102820; background: var(--accent); }
+}

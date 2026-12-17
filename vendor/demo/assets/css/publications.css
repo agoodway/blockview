@@ -1,0 +1,86 @@
+.book-reader {
+  --bv-font: Lora, Georgia, serif;
+  --bv-prose: Lora, Georgia, serif;
+  --bv-measure: 64ch;
+  --bv-ink: #382a22;
+  --bv-bg: #fffbf2;
+  --bv-radius: 0;
+}
+.book-reader .book-title .bv-heading {
+  font-family: var(--bv-prose);
+  font-style: italic;
+}
+.book-reader .bv-list .book-title h1.bv-heading {
+  font-size: clamp(2rem, 8cqi, 3.25rem);
+  letter-spacing: -.04em;
+}
+.book-reader .bv-image figcaption { font-style: italic; }
+
+.docs-reader {
+  --bv-font: Inter, system-ui, sans-serif;
+  --bv-prose: var(--bv-font);
+  --bv-accent: #2858a1;
+  --bv-ink: #1c3148;
+}
+.docs-reader .bv-list .bv-block .bv-text { font-size: 15px; line-height: 1.6; }
+.docs-reader .bv-list .bv-block h1.bv-heading {
+  font-size: 2rem;
+  letter-spacing: -.03em;
+  padding-bottom: .6rem;
+  border-bottom: 1px solid #cfdaeb;
+}
+.docs-reader .code-sample .bv-source {
+  border: 1px solid #98abc5;
+  border-left: 4px solid var(--bv-accent);
+}
+
+.marketing-reader {
+  --bv-font: Inter, system-ui, sans-serif;
+  --bv-prose: var(--bv-font);
+  --bv-accent: #4b34ad;
+  --bv-radius: 18px;
+}
+.marketing-reader .bv-list .bv-block .bv-heading {
+  color: var(--bv-accent);
+  font-weight: 800;
+  text-align: center;
+  text-wrap: balance;
+}
+.marketing-reader .bv-list .bv-block h1.bv-heading { font-size: clamp(2.3rem, 10cqi, 4.5rem); }
+.marketing-reader > .bv-list > .illustration { margin-inline: -4%; }
+
+.minimal-reader {
+  --bv-font: Inter, system-ui, sans-serif;
+  --bv-prose: var(--bv-font);
+  --bv-radius: 0;
+  --bv-ink: #383838;
+}
+.minimal-reader .bv-list .bv-block .bv-text { font-size: 16px; line-height: 1.5; }
+.minimal-reader .bv-list .bv-block h1.bv-heading {
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: -.02em;
+}
+.minimal-reader > .bv-list > .bv-block + .bv-block { margin-block-start: 10px; }
+
+.app-reader {
+  --bv-accent: #a43617;
+  --bv-font: Inter, system-ui, sans-serif;
+}
+.app-reader .bv-list .feature-title h1.bv-heading {
+  font-size: clamp(1.8rem, 6cqi, 3rem);
+  color: var(--bv-accent);
+  letter-spacing: -.025em;
+}
+.app-reader [data-publication-figure] { margin: 0; }
+.app-reader [data-publication-figure] img { display: block; width: 100%; }
+.app-reader [data-publication-figure] figcaption {
+  padding-block: .75rem;
+  border-bottom: 1px solid var(--bv-accent);
+}
+.app-reader [data-publication-figure] strong {
+  margin-right: .5em;
+  color: var(--bv-accent);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}

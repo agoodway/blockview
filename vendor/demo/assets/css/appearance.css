@@ -1,0 +1,84 @@
+.appearance[data-look="dark"] .sheet {
+  background: #171e1d;
+  border-color: #384340;
+}
+
+.appearance[data-look="custom"] .sheet {
+  color: #362d27;
+  background: #fffaf0;
+  font: 1.125rem/1.6 Georgia, serif;
+}
+
+.appearance [data-bv-headless] :is(.journal-tools, .bv-panel, .bv-settings), .appearance .masthead div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
+
+.appearance .masthead button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: .25rem;
+  border: 0;
+  background: transparent;
+  color: #586662;
+  font: inherit;
+  cursor: pointer;
+}
+.appearance .masthead button:hover { color: var(--ink); }
+.appearance .masthead button[aria-pressed=true] {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .4em;
+}
+
+.appearance .journal-tools strong {
+  margin-inline-end: auto;
+  font-style: italic;
+  font-size: 1.4rem;
+}
+
+.appearance [data-bv-headless] button {
+  min-height: 2.75rem;
+  padding: .4rem .8rem;
+  background: transparent;
+  color: #773c23;
+  border: none;
+  border-radius: .25rem;
+  cursor: pointer;
+  font: 600 .875rem/1.3 system-ui, sans-serif;
+}
+
+.appearance [data-bv-headless] button:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.appearance [data-bv-headless] button:is([aria-expanded=true], :enabled:hover) {
+  background: #f4e9d5;
+}
+.appearance [data-bv-headless] :focus-visible {
+  outline: 2px solid #773c23;
+  outline-offset: 2px;
+}
+
+.appearance [data-bv-headless] article {
+  border-top: 1px solid #decdb4;
+  padding-top: 1rem;
+  margin-block: 1.5rem;
+}
+
+.appearance [data-bv-headless] :is(form, .bv-panel) { margin-top: 1rem; }
+.appearance [data-bv-headless] :is(input:not([type=hidden]), textarea, select) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .5rem;
+  font: inherit;
+}
+
+.appearance [data-bv-headless] .bv-text { white-space: pre-wrap; }
+.appearance [data-alignment="center"] { text-align: center; }
+.appearance [data-alignment="right"] { text-align: right; }

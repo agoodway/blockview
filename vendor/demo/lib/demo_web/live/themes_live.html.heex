@@ -1,0 +1,47 @@
+<main id="publishing-themes">
+  <header class="masthead">
+    <h1>Publishing themes</h1>
+    <.link href={~p"/playground"}>Back to playground</.link>
+  </header>
+  <p :if={@can_edit}>
+    Edit the draft to see the same story in seven styles. Reload to reset your changes.
+  </p>
+  <div class="theme-comparison">
+    <section
+      id="panel-draft"
+      class="theme-panel"
+      data-bv-local-image="/images/kalsoy.png"
+      aria-labelledby="draft-title"
+    >
+      <h2 id="draft-title">Draft</h2>
+      <%= if @can_edit do %>
+        <BlockView.editor editor={@editor} sortable />
+      <% else %>
+        <BlockView.render id={@editor.id} document={@editor.document} registry={@editor.registry} />
+      <% end %>
+      <p id="theme-draft-receipt" role="status">
+        {if @receipt_scope == @editor.id, do: @receipt}
+      </p>
+    </section>
+    <div class="theme-readers">
+      <section
+        :for={reader <- @readers}
+        :key={reader.key}
+        id={"panel-" <> reader.key}
+        class="theme-panel"
+        aria-labelledby={"title-" <> reader.key}
+      >
+        <h2 id={"title-" <> reader.key}>{reader.label}</h2>
+        <BlockView.render
+          id={"reader-" <> reader.key}
+          document={@editor.document}
+          registry={@editor.registry}
+          {reader.options}
+        />
+        <p id={"reader-#{reader.key}-receipt"} role="status">
+          {if @receipt_scope == "reader-" <> reader.key, do: @receipt}
+        </p>
+      </section>
+    </div>
+  </div>
+</main>

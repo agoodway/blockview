@@ -1,0 +1,293 @@
+import {test, expect} from "@playwright/test"
+
+const field = page => page.locator(".bv-writing")
+const rows = page => page.locator("#writer [data-block-id]")
+const button = (page, name) => page.getByRole("button", {name, exact: true})
+const events = new WeakMap()
+
+test.beforeEach(async ({page}) => {
+  const sent = []
+  events.set(page, sent)
+  page.on("websocket", socket => socket.on("framesent", ({payload}) => {
+    if (typeof payload !== "string") return
+    const [, , , kind, data] = JSON.parse(payload)
+    if (kind === "event" && data.type === "hook") sent.push([data.event, data.value])
+  }))
+  page.on("pageerror", error => { throw error })
+  await page.goto("/writing")
+  await expect(field(page)).toBeFocused()
+})
+
+async function contract(page, event, params, id = "a") {
+  await expect.poll(() => events.get(page)).toContainEqual(
+    ["block_view:" + event, {editor_id: "writer", id, ...params}])
+}
+
+test("split, navigate at boundaries and remove empty", async ({page}) => {
+  const box = field(page)
+  await page.keyboard.press("Home")
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("Enter")
+  await contract(page, "split", {before: "H", after: "ello"})
+  await expect(rows(page)).toHaveCount(2)
+  await expect(box).toHaveText("ello")
+  const second = await rows(page).last().getAttribute("data-block-id")
+  await page.keyboard.press("ArrowUp")
+  await contract(page, "navigate", {direction: "up"}, second)
+  await expect(box).toHaveText("H")
+  await page.keyboard.press("ArrowDown")
+  await contract(page, "navigate", {direction: "down"})
+  await expect(box).toHaveText("ello")
+  await page.keyboard.press("Control+a")
+  await page.keyboard.press("Backspace")
+  await expect(box).toHaveText("")
+  await page.keyboard.press("Backspace")
+  await contract(page, "remove_empty", {}, second)
+  await expect(rows(page)).toHaveCount(1)
+  await expect(box).toHaveText("H")
+  await page.keyboard.type("i")
+  await expect(box).toHaveText("Hi")
+})
+
+test("slash filtering, escape, keyboard choice and heading settings", async ({page}) => {
+  await page.keyboard.press("Control+a")
+  await page.keyboard.press("Backspace")
+  await page.keyboard.type("/missing")
+  await expect(page.getByRole("listbox")).toHaveText("No matching blocks")
+  await page.keyboard.press("Escape")
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.type("/")
+  await expect(page.getByRole("listbox").getByRole("option", {name: "Callout", exact: true})).toBeVisible()
+  await page.keyboard.press("ArrowDown")
+  await expect(page.getByRole("listbox").getByRole("option", {selected: true})).toHaveAccessibleName("Heading")
+  await page.keyboard.type("HeAd")
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveCount(1)
+  await page.keyboard.press("Enter")
+  await contract(page, "transform", {type: "heading", attrs: {}})
+  await expect(page.getByRole("textbox", {name: "Heading"})).toBeFocused()
+  await page.keyboard.type("Chapter one")
+  await page.locator('[aria-current="true"]').locator("[data-bv-grip]").press("Enter")
+  await page.getByRole("menuitem", {name: "Settings", exact: true}).click()
+  await page.locator('[name="attrs[level]"]').selectOption("h4")
+  await page.getByRole("button", {name: "Apply", exact: true}).click()
+  await button(page, "View").click()
+  await expect(page.locator("#writer h4")).toHaveText("Chapter one")
+})
+
+test("Markdown and soft breaks send plain content", async ({page}) => {
+  await page.keyboard.press("Control+a")
+  await page.keyboard.type("### ")
+  await contract(page, "transform", {type: "heading", attrs: {level: "h3", content: ""}})
+  await expect(page.getByRole("textbox", {name: "Heading"})).toBeFocused()
+  await page.keyboard.type("First")
+  await page.keyboard.press("Shift+Enter")
+  await page.keyboard.type("Second")
+  await contract(page, "update", {attrs: {content: "First\nSecond"}})
+  await button(page, "View").click()
+  await expect(page.locator("#writer h3.bv-heading")).toHaveText("First Second")
+})
+
+test("backwards selections, marks across a split, escaped display", async ({page}) => {
+  const box = field(page)
+  await page.keyboard.press("End")
+  await page.keyboard.press("Shift+Home")
+  await button(page, "Bold").click()
+  await expect(box.locator("strong")).toHaveText("Hello")
+  await expect.poll(() => page.evaluate(() => [getSelection().anchorOffset, getSelection().focusOffset])).toEqual([5, 0])
+  await page.keyboard.press("Control+i")
+  await expect(box.locator("strong em")).toHaveText("Hello")
+  await page.keyboard.press("Home")
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("Enter")
+  await expect(rows(page)).toHaveCount(2)
+  await expect(box.locator("strong em")).toHaveText("ello")
+  await page.keyboard.press("End")
+  await page.keyboard.type("<img src=x>")
+  await button(page, "View").click()
+  await expect(rows(page).first().locator("strong em")).toHaveText("H")
+  await expect(rows(page).last()).toContainText("ello<img src=x>")
+  await expect(page.locator("#writer img")).toHaveCount(0)
+})
+
+async function serverEdit(page, content) {
+  await field(page).evaluate((el, content) => {
+    const value = {editor_id: "writer", id: "a", attrs: {content}}
+    window.liveSocket.execJS(el, JSON.stringify([["push", {event: "block_view:update", value}]]))
+  }, content)
+  await expect(field(page).locator("..")).toHaveAttribute("data-content", JSON.stringify(content))
+}
+
+test("server patches restore a backwards range through inline boundaries", async ({page}) => {
+  await page.keyboard.press("End")
+  await page.keyboard.press("Shift+ArrowLeft")
+  await page.keyboard.press("Shift+ArrowLeft")
+  await serverEdit(page, [{marks: [], text: "Hell"}, {marks: ["code"], text: "o!"}])
+  await expect(field(page).locator("code")).toHaveText("o!")
+  expect(await page.evaluate(() => getSelection().toString())).toBe("lo")
+  await page.keyboard.press("Shift+ArrowLeft")
+  expect(await page.evaluate(() => getSelection().toString())).toBe("llo")
+})
+
+test("IME preedit survives a patch and commits once without splitting", async ({page, context}) => {
+  await page.keyboard.press("End")
+  const client = await context.newCDPSession(page)
+  await client.send("Input.imeSetComposition", {text: "か", selectionStart: 1, selectionEnd: 1})
+  await serverEdit(page, "Older")
+  await expect(field(page)).toHaveText("Helloか")
+  await field(page).evaluate(el => el.dispatchEvent(new KeyboardEvent("keydown", {
+    key: "Enter", bubbles: true, isComposing: true,
+  })))
+  expect(events.get(page)).toEqual([])
+  await client.send("Input.insertText", {text: "漢"})
+  await contract(page, "update", {attrs: {content: "Hello漢"}})
+  await button(page, "View").click()
+  await expect(rows(page)).toHaveText("Hello漢")
+  expect(events.get(page)).toHaveLength(1)
+})
+
+test("cut and paste retain inline marks, forged clipboard HTML stays inert", async ({page}) => {
+  await page.keyboard.press("Control+a")
+  await page.keyboard.press("Control+b")
+  await page.keyboard.press("Control+x")
+  await expect(field(page)).toHaveText("")
+  await page.keyboard.press("Control+v")
+  await expect(field(page).locator("strong")).toHaveText("Hello")
+  await page.keyboard.press("End")
+  await field(page).evaluate(el => {
+    const clipboardData = new DataTransfer()
+    const text = "<script>oops</script>"
+    clipboardData.setData("text/html", "<img src=x onerror=alert(1)>")
+    clipboardData.setData("text/plain", text)
+    clipboardData.setData("application/x-block-view-inline+json",
+      JSON.stringify([{text, marks: ["script"]}]))
+    el.dispatchEvent(new ClipboardEvent("paste", {clipboardData, bubbles: true, cancelable: true}))
+  })
+  await expect(field(page)).toHaveText("Hello<script>oops</script>")
+  await button(page, "View").click()
+  await expect(rows(page).locator("strong")).toHaveText("Hello")
+  await expect(rows(page).locator("script,img")).toHaveCount(0)
+  await expect(rows(page)).toHaveText("Hello<script>oops</script>")
+})
+
+test("slash inserts a host block after existing content on a narrow screen", async ({page}) => {
+  await page.setViewportSize({width: 375, height: 800})
+  await page.keyboard.press("End")
+  await page.keyboard.type(" /call")
+  await page.getByRole("listbox").getByRole("option", {name: "Callout", exact: true}).click()
+  await contract(page, "insert", {type: "callout", after_id: "a"})
+  await expect(rows(page)).toHaveCount(2)
+  await expect(rows(page).first()).toContainText("Hello")
+  await expect(rows(page).last().locator("textarea")).toBeFocused()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+})
+
+test("typing ahead of delayed patches stays in the newly split block", async ({page}) => {
+  await page.evaluate(() => window.liveSocket.enableLatencySim(100))
+  await page.keyboard.press("End")
+  await page.keyboard.type(" world")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Nextx")
+  await page.keyboard.press("Backspace")
+  await page.keyboard.press("Enter")
+  await page.keyboard.type("Last")
+  await expect(field(page)).toHaveText("Last")
+  await expect(rows(page).first().locator(".bv-text")).toHaveText("Hello world")
+  await button(page, "View").click()
+  await expect(page.locator("#writer .bv-text")).toHaveText(["Hello world", "Next", "Last"])
+})
+
+test("keyboard-only formatting and explicit removal keep the range selected", async ({page}) => {
+  await page.keyboard.press("Control+a")
+  await page.keyboard.press("Alt+F10")
+  await expect(button(page, "Bold")).toBeFocused()
+  await page.keyboard.press("ArrowRight")
+  await page.keyboard.press("Enter")
+  await expect(field(page).locator("em")).toHaveText("Hello")
+  await expect(field(page)).toBeFocused()
+  await page.keyboard.press("Control+i")
+  await expect(field(page).locator("em")).toHaveCount(0)
+  await contract(page, "update", {format: true, attrs: {content: "Hello"}})
+})
+
+test("a second slash types a literal slash", async ({page}) => {
+  await page.keyboard.press("Control+a")
+  await page.keyboard.press("Backspace")
+  await page.keyboard.type("//path")
+  await expect(field(page)).toHaveText("/path")
+  await expect(page.getByRole("listbox")).toHaveCount(0)
+})
+
+for (const formatted of [false, true]) {
+  test("cancelling composition applies the deferred patch to " + (formatted ? "formatted" : "plain") + " text", async ({page, context}) => {
+    if (formatted) await serverEdit(page, [{marks: ["strong"], text: "Hello"}])
+    await page.keyboard.press("End")
+    const client = await context.newCDPSession(page)
+    await client.send("Input.imeSetComposition", {text: "か", selectionStart: 1, selectionEnd: 1})
+    await serverEdit(page, "Patched")
+    await client.send("Input.imeSetComposition", {text: "", selectionStart: 0, selectionEnd: 0})
+    await expect(field(page)).toHaveText("Patched")
+    expect(events.get(page)).toEqual([])
+  })
+}
+
+test("Edit refocuses the visible writing box after Escape", async ({page}) => {
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("Enter")
+  await page.getByRole("menuitem", {name: "Edit", exact: true}).click()
+  await expect(field(page)).toBeFocused()
+})
+
+test("link drafts can be rejected or canceled, then applied to the original range", async ({page}) => {
+  await page.keyboard.press("End")
+  await page.keyboard.press("Shift+Home")
+  await page.keyboard.press("Control+k")
+  const destination = page.getByLabel("Link destination")
+  await expect(destination).toBeFocused()
+  await destination.fill("https://example.org/a|b")
+  await destination.press("Enter")
+  await expect(page.getByRole("alert")).toContainText("HTTPS")
+  await destination.fill("javascript:alert(1)")
+  await destination.press("Enter")
+  await expect(page.getByRole("alert")).toContainText("HTTPS")
+  await destination.press("Escape")
+  await expect(field(page)).toBeFocused()
+  expect(await page.evaluate(() => getSelection().toString())).toBe("Hello")
+  expect(events.get(page)).toEqual([])
+  await page.keyboard.press("Control+k")
+  await destination.fill("https://example.org/path")
+  await button(page, "Apply").click()
+  await contract(page, "update", {format: true, attrs: {content: [{text: "Hello", marks: ["link:https://example.org/path"]}]}})
+  await button(page, "View").click()
+  await expect(rows(page).getByRole("link", {name: "Hello"})).toHaveAttribute("href", "https://example.org/path")
+})
+
+test("color and highlight apply together without dropping underline", async ({page}) => {
+  await page.keyboard.press("Control+a")
+  await page.keyboard.press("Control+u")
+  await button(page, "Color and highlight").click()
+  await page.getByRole("radiogroup", {name: "Text"}).getByRole("radio", {name: "Pine"}).click()
+  await page.getByRole("radiogroup", {name: "Highlight"}).getByRole("radio", {name: "Ochre"}).click()
+  await button(page, "Apply").click()
+  await expect(field(page).locator("u [data-bv-color=pine] [data-bv-highlight=ochre]")).toHaveText("Hello")
+  await expect(field(page)).toBeFocused()
+  expect(await page.evaluate(() => getSelection().toString())).toBe("Hello")
+  await contract(page, "update", {format: true, attrs: {content: [{text: "Hello", marks: ["u", "color:pine", "highlight:ochre"]}]}})
+})
+
+test("queued Markdown text reaches the native quote field and preview", async ({page}) => {
+  await page.evaluate(() => window.liveSocket.enableLatencySim(150))
+  await page.keyboard.press("Control+a")
+  await page.keyboard.type("> quoted")
+  await expect(page.getByLabel("Quotation", {exact: true})).toHaveValue("quoted")
+  await button(page, "View").click()
+  await expect(page.locator("#writer blockquote")).toHaveText("quoted")
+})
+
+test("a Markdown checklist accepts the first task while the conversion is pending", async ({page}) => {
+  await page.evaluate(() => window.liveSocket.enableLatencySim(150))
+  await page.keyboard.press("Control+a")
+  await page.keyboard.type("[] pack")
+  await expect(page.getByRole("textbox", {name:"Task 1"})).toHaveValue("pack")
+  await button(page, "View").click()
+  await expect(page.locator("#writer .bv-tasks li")).toContainText("pack")
+})

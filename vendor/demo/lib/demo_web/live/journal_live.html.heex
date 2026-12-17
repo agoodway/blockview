@@ -1,0 +1,99 @@
+<main
+  id="publication"
+  data-bv-shell
+  data-bv-local-image="/images/kalsoy.png"
+  data-journal-theme={@theme}
+  data-preview={to_string(@preview)}
+  data-status={if @editor.errors == %{}, do: @status, else: :invalid}
+  phx-hook="Journal"
+>
+  <header :if={!@preview} class="journal-bar">
+    <a href={~p"/playground"} aria-label="Journal playground"><.icon name="page" /><span>Journal</span></a>
+    <.icon name="chevron" />
+    <strong>Field notes</strong>
+    <div class="journal-spacer"></div>
+    <span class="journal-status" role="status">
+      <.icon :if={@status == :saved && @editor.errors == %{}} name="check" />
+      {if @editor.errors != %{},
+        do: "Fix errors",
+        else:
+          Map.fetch!(
+            %{draft: "Draft", saved: "Saved", saving: "Saving…", conflict: "Unsaved changes"},
+            @status
+          )}
+    </span>
+    <button id="journal-preview-trigger" aria-label="Preview" phx-click="preview"><.icon name="eye" /><span>Preview</span></button>
+    <button aria-label="Document actions" popovertarget="journal-document-menu"><.icon name="more" /></button>
+    <nav id="journal-document-menu" aria-label="Document actions" popover="auto">
+      <button phx-click="new" phx-value-blank="1">New document</button>
+      <button phx-click="preview" phx-value-tablet="1">Responsive preview</button>
+      <button data-shortcuts>Keyboard shortcuts <kbd>?</kbd></button>
+      <hr />
+      <a href={~p"/playground"}>Playground</a>
+      <a href={~p"/layouts/landing"}>Page layouts</a>
+      <a href={~p"/uploads"}>Media uploads</a>
+      <a href={~p"/editor"}>Document editor</a>
+    </nav>
+  </header>
+  <header :if={@preview} class="journal-bar">
+    <strong>Preview</strong>
+    <div class="journal-spacer"></div>
+    <form id="journal-width" phx-change="width">
+      <select name="width" aria-label="Preview width">
+        <option :for={width <- ~w(desktop tablet phone)} value={width} selected={width == @width}>
+          {String.capitalize(width)}
+        </option>
+      </select>
+    </form>
+    <button :if={@can_edit} phx-click="preview" id="journal-exit">Exit preview</button>
+    <div class="journal-spacer"></div>
+  </header>
+  <aside :if={@status == :conflict} class="journal-alert" role="alert">
+    A newer version was saved elsewhere. Your edits are still here.
+    <button phx-click="copy_draft" disabled={@editor.errors != %{}}>Save my copy</button>
+    <a target="_blank" rel="noopener" href={~p"/journal/#{@doc_id}"}>See newer version</a>
+  </aside>
+  <p class="journal-alert" id="journal-offline" role="alert" hidden>
+    Connection lost. Reconnecting…
+  </p>
+  <div class="journal-page" data-width={@width}>
+    <%= if @preview do %>
+      <p :if={@template} class="journal-kicker">Field notes / Nº 08</p>
+      <BlockView.render
+        id="journal-preview"
+        theme={@theme}
+        registry={@editor.registry}
+        document={@editor.document}
+      />
+    <% else %>
+      <BlockView.Layouts.Controls.breadcrumbs :if={@editor.selected_id} editor={@editor} />
+      <p :if={@template} class="journal-kicker">Field notes / Nº 08</p>
+      <BlockView.editor
+        editor={@editor}
+        theme={@theme}
+        sortable={true}
+        on_toggle_theme={JS.dispatch("bv:theme")}
+      />
+      <div :if={@status == :draft} class="journal-start">
+        <button phx-click="new">Use field notes template</button>
+      </div>
+    <% end %>
+    <DemoWeb.Responses.receipt message={assigns[:receipt]} />
+  </div>
+  <dialog id="journal-keys" aria-labelledby="keys-title">
+    <h2 id="keys-title">Keyboard shortcuts</h2>
+    <dl>
+      <dt>Insert block</dt><dd>/</dd>
+      <dt>Block actions</dt><dd>Shift F10</dd>
+      <dt>Format selection</dt><dd>Alt F10</dd>
+      <dt>Extend selection</dt><dd>Shift ↑ ↓</dd>
+      <dt>Duplicate block</dt><dd>Ctrl / ⌘ D</dd>
+      <dt>Move block</dt><dd>Alt Shift ↑ ↓</dd>
+      <dt>Undo</dt><dd>Ctrl / ⌘ Z</dd>
+      <dt>Redo</dt><dd>Ctrl / ⌘ Shift Z</dd>
+      <dt>Preview</dt><dd>Ctrl / ⌘ Shift P</dd>
+      <dt>Save</dt><dd>Ctrl / ⌘ S</dd>
+    </dl>
+    <form method="dialog"><button autofocus>Done</button></form>
+  </dialog>
+</main>

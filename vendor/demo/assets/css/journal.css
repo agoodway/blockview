@@ -22,6 +22,9 @@
   background: var(--bv-bg);
   border-bottom: 1px solid var(--bv-line);
 }
+@container bv (width > 640px) {
+  .journal-page .bv-toolbar .tools-strip { grid-column: 2; }
+}
 .journal-spacer { flex: 1; }
 .journal-bar :is(button, a, select), .journal-start button, .journal-alert :is(a, button), #journal-keys button {
   display: inline-flex;
@@ -116,6 +119,10 @@
   [data-bv-shell] .bv-image img[src="/images/kalsoy.png"] { aspect-ratio: 1.65; }
 }
 
+@media (max-width: 420px) {
+  .journal-bar > a ~ strong { display: none; }
+  #journal-toggle { gap: 5px; padding-inline: 6px; }
+}
 @media (max-width: 600px) {
   #publication { --bv-toolbar-top: 56px; }
   .journal-bar { padding-inline: 8px; min-height: 55px; gap: 0; }

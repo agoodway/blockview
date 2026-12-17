@@ -12,6 +12,21 @@ defmodule DemoWeb.JournalLiveTest do
     end
   end
 
+  test "the header switches between viewing and editing", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/journal/" <> Journal.new_id())
+    toggle = ".journal-bar #journal-toggle"
+
+    assert has_element?(view, toggle, "View")
+    assert has_element?(view, toggle <> " svg")
+    refute has_element?(view, ".journal-page #journal-toggle")
+    render_click(element(view, toggle))
+    assert has_element?(view, toggle, "Edit")
+    assert has_element?(view, toggle <> " svg")
+    refute has_element?(view, ".journal-page #journal-toggle")
+    render_click(element(view, toggle))
+    assert has_element?(view, ".journal-page .bv-toolbar")
+  end
+
   test "each new journal gets a separate URL", %{conn: conn} do
     first = redirected_to(get(conn, "/journal"))
     assert first =~ ~r{^/journal/[\w-]+$}

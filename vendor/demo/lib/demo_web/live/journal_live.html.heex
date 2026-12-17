@@ -22,7 +22,19 @@
             @status
           )}
     </span>
-    <button id="journal-preview-trigger" aria-label="Preview" phx-click="preview"><.icon name="eye" /><span>Preview</span></button>
+    <button
+      id="journal-toggle"
+      type="button"
+      phx-click="block_view:toggle"
+      phx-value-editor_id={@editor.id}
+    >
+      <%= if @editor.mode == :edit do %>
+        <.icon name="eye" /> View
+      <% else %>
+        <.icon name="pencil" /> Edit
+      <% end %>
+    </button>
+    <button id="journal-preview-trigger" aria-label="Preview" phx-click="preview"><.icon name="monitor" /><span>Preview</span></button>
     <button aria-label="Document actions" popovertarget="journal-document-menu"><.icon name="more" /></button>
     <nav id="journal-document-menu" aria-label="Document actions" popover="auto">
       <button phx-click="new" phx-value-blank="1">New document</button>
@@ -72,8 +84,18 @@
         editor={@editor}
         theme={@theme}
         sortable={true}
-        on_toggle_theme={JS.dispatch("bv:theme")}
-      />
+      >
+        <:toolbar :let={%{editing: editing, editor: editor}}>
+          <BlockView.Toolbar.toolbar
+            :if={editing}
+            editor={editor}
+            editing={editing}
+            margin={true}
+            show_mode={false}
+            on_toggle_theme={JS.dispatch("bv:theme")}
+          />
+        </:toolbar>
+      </BlockView.editor>
       <div :if={@status == :draft} class="journal-start">
         <button phx-click="new">Use field notes template</button>
       </div>

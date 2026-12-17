@@ -80,6 +80,7 @@ defmodule BlockView.Toolbar do
   end
 
   def toolbar(assigns) do
+    assigns = assign_new(assigns, :show_mode, fn -> true end)
     editor = assigns.editor
     block = Document.find(editor.document, editor.selected_id)
     types = Slots.insertion_types(editor)
@@ -116,6 +117,7 @@ defmodule BlockView.Toolbar do
       aria-label="Document toolbar"
     >
       <button
+        :if={@show_mode}
         id={"#{@editor.id}-toggle"}
         class={["tools-mode", @start_text && "bv-primary"]}
         type="button"

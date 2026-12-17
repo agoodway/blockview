@@ -185,6 +185,8 @@ defmodule DemoWeb.JournalLive do
       "undo" => "M9 5 3 11l6 6 M3 11h11q7 0 7 8",
       "redo" => "M15 5l6 6-6 6 M21 11H10q-7 0-7 8",
       "check" => "m4 12 5 5L20 6",
+      "monitor" => "M3 4h18v13H3z M12 17v4 M8 21h8",
+      "pencil" => "M3 21l4.5-1L21 6.5 17.5 3 4 16.5 3 21z M14.5 6l3.5 3.5",
       "eye" => "M2 12Q12 -3 22 12Q12 27 2 12z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
       "more" => "M5 12h.5 M12 12h.5 M19 12h.5",
       "plus" => "M12 5v14M5 12h14"

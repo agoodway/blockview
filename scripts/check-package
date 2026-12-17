@@ -44,6 +44,10 @@ cp mix.lock "$scratch/minimal/"
   mix test --warnings-as-errors test/minimal_web/blocks/pricing_card_test.exs
 )
 
+if [[ ${1:-} == --minimal ]]; then
+  exit 0
+fi
+
 (
   cd vendor/demo
   git ls-files -z | tar -cf - --null -T -

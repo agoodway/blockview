@@ -1,14 +1,14 @@
 defmodule BlockView.MixProject do
   use Mix.Project
 
-  @version "0.1.0"
+  @version "0.1.1"
   @source_url "https://github.com/agoodway/blockview"
 
   def project do
     [
       app: :block_view,
       version: @version,
-      elixir: "~> 1.20",
+      elixir: ">= 1.19.4 and < 2.0.0",
       description: "Compose and edit structured documents with Phoenix LiveView components",
       source_url: @source_url,
       homepage_url: @source_url,

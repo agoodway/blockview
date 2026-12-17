@@ -48,12 +48,14 @@ For a persistent draft, start the demo with `BLOCK_VIEW_SQLITE=1 mix phx.server`
 
 ## Embed in a LiveView
 
+BlockView requires Elixir 1.19.4 or later in the 1.x series, Phoenix 1.8 and LiveView 1.2. CI tests the library on Elixir 1.19.4 with OTP 27.3.4 and Elixir 1.20 with OTP 28.
+
 Add `block_view` to your list of dependencies in `mix.exs`, then run `mix deps.get`.
 
 ```elixir
 def deps do
   [
-    {:block_view, "~> 0.1.0"}
+    {:block_view, "~> 0.1.1"}
   ]
 end
 ```

@@ -14,12 +14,18 @@ jobs:
       fail-fast: false
       matrix:
         suite: [library, demo, browser, archive]
+        elixir: ['1.20']
+        otp: ['28']
+        include:
+          - suite: library
+            elixir: '1.19.4'
+            otp: '27.3.4'
     steps:
       - uses: actions/checkout@v4
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: '28'
-          elixir-version: '1.20'
+          otp-version: ${{ matrix.otp }}
+          elixir-version: ${{ matrix.elixir }}
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -38,6 +44,8 @@ jobs:
           mix docs --warnings-as-errors
           node --test test/js/*.test.mjs
           MIX_ENV=test mix run --no-start scripts/measure.exs
+      - if: matrix.elixir == '1.19.4'
+        run: scripts/check-package --minimal
       - if: matrix.suite != 'library'
         working-directory: vendor/demo/assets
         run: npm ci

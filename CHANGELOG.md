@@ -5,6 +5,12 @@ All notable changes to BlockView will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-17
+
+### Changed
+
+- Lowered the minimum Elixir version to 1.19.4. The library now runs on OTP 27.3.4 with Elixir 1.19.4 and remains compatible with Elixir 1.20 on OTP 28.
+
 ## [0.1.0] - 2026-12-17
 
 Initial open-source release.

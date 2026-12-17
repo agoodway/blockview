@@ -4,7 +4,8 @@ Thanks for your interest in contributing to BlockView.
 
 ## Development requirements
 
-- Elixir 1.20+ and Erlang/OTP 28+
+- Library and minimal consumer: Elixir 1.19.4 with OTP 27.3.4 or Elixir 1.20 with OTP 28
+- Demo and full archive checks: Elixir 1.20 with OTP 28
 - Node.js 24+ and npm (for JavaScript tests and the demo app)
 
 ## Setup
@@ -44,6 +45,7 @@ scripts/check-package
 ```
 
 `scripts/check-package` builds a local Hex archive, extracts it outside the repository, verifies included files, runs a minimal consumer without Ecto, and tests an isolated copy of the demo against the unpacked package.
+Use `scripts/check-package --minimal` to stop after the consumer and generated block tests.
 
 ## Design principles
 

@@ -44,10 +44,16 @@ defmodule BlockView.GenBlockTest do
     end
 
     paths = Path.join(Mix.Project.build_path(), "lib/*/ebin")
-    args = ["-pa", paths, "-r", @source, "-e", "ExUnit.start()", "-r", @test_path]
+
+    run_test = """
+    ExUnit.start(autorun: false)
+    Code.require_file("#{@test_path}")
+    %{total: 1, failures: 0, skipped: 0, excluded: 0} = ExUnit.run()
+    """
+
+    args = ["-pa", paths, "-r", @source, "-e", run_test]
     {log, result} = System.cmd("elixir", args, cd: dir, stderr_to_stdout: true)
     assert result == 0, log
-    assert log =~ "1 passed"
   end
 
   test "accepts a web namespace", %{tmp_dir: dir} do

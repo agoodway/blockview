@@ -4,7 +4,7 @@ An author can open a Phoenix page, edit a heading inline, add and arrange conten
 
 ## Boundaries
 
-- Root Mix library `:block_view` with public namespace `BlockView`. Start with Phoenix 1.8 and LiveView 1.2 on Elixir 1.20 / OTP 28 as the first tested combination. Expand the support matrix only when verified. No application server, database or CSS framework dependency in the library.
+- Root Mix library `:block_view` with public namespace `BlockView`. Test Phoenix 1.8 and LiveView 1.2 on Elixir 1.19.4 / OTP 27.3.4 and Elixir 1.20 / OTP 28. Expand the support matrix only when verified. No application server, database or CSS framework dependency in the library.
 - Check in `vendor/demo` as an ordinary, independently runnable Phoenix project with its own lockfile. Its only dependency on our source is `{:block_view, path: "../.."}`. No umbrella, shared build directories or test-only imports from the package. The demo owns the router, authentication decisions, editor state and save action.
 - Use function components and a pure event reducer in the parent LiveView. This gives the host immediate access to the latest accepted document on Save, with no second process or parent/child synchronization. Authorize the event in the host before dispatch. View-only pages render without an event handler.
 - Keep escaped plain text, native forms and accessible movement buttons as the baseline. The optional writing layer stores validated text runs. Layouts, interactive components, history controls, uploads and persistence are host choices. Concurrent writes use revision checks with explicit recovery.
